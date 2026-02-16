@@ -66,8 +66,49 @@ const recipes = [
     }
 ];
 
+// Application State
+let currentFilter = 'all';
+let currentSort = 'name';
+
 // DOM Selection
 const recipeContainer = document.querySelector('#recipe-container');
+const filterButtons = document.querySelectorAll('.filter-btn');
+const sortButtons = document.querySelectorAll('.sort-btn');
+
+// --- Functional Logic ---
+
+/**
+ * Filter Recipes (Pure Function)
+ * Returns a new array of recipes based on the filter criteria.
+ * Does NOT mutate the original array.
+ */
+const filterRecipes = (recipes, filter) => {
+    if (filter === 'all') {
+        return [...recipes]; // Return shallow copy
+    }
+    if (filter === 'quick') {
+        return recipes.filter(recipe => recipe.time < 30);
+    }
+    // Filter by difficulty (easy, medium, hard)
+    return recipes.filter(recipe => recipe.difficulty === filter);
+};
+
+/**
+ * Sort Recipes (Pure Function)
+ * Returns a new array of sorted recipes.
+ * Does NOT mutate the provided array.
+ */
+const sortRecipes = (recipes, sort) => {
+    const sorted = [...recipes]; // Create copy to sort
+
+    if (sort === 'name') {
+        sorted.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (sort === 'time') {
+        sorted.sort((a, b) => a.time - b.time);
+    }
+
+    return sorted;
+};
 
 // Create Recipe Card Function
 const createRecipeCard = (recipe) => {
@@ -85,14 +126,59 @@ const createRecipeCard = (recipe) => {
 
 // Render Recipes Function
 const renderRecipes = (recipesToRender) => {
-    // Map recipes to HTML strings and join them
+    if (recipesToRender.length === 0) {
+        recipeContainer.innerHTML = '<p class="no-results">No recipes found matching your criteria.</p>';
+        return;
+    }
+
     const htmlString = recipesToRender
         .map(recipe => createRecipeCard(recipe))
         .join('');
-    
-    // Set innerHTML of the container
+
     recipeContainer.innerHTML = htmlString;
 };
 
+// Update Display Function (Central Coordinator)
+const updateDisplay = () => {
+    // 1. Filter
+    const filtered = filterRecipes(recipes, currentFilter);
+    // 2. Sort
+    const sorted = sortRecipes(filtered, currentSort);
+    // 3. Render
+    renderRecipes(sorted);
+};
+
+// --- Event Listeners ---
+
+// Filter Buttons
+filterButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        // Update Active Class
+        filterButtons.forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+
+        // Update State
+        currentFilter = e.target.dataset.filter;
+
+        // Update UI
+        updateDisplay();
+    });
+});
+
+// Sort Buttons
+sortButtons.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        // Update Active Class
+        sortButtons.forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+
+        // Update State
+        currentSort = e.target.dataset.sort;
+
+        // Update UI
+        updateDisplay();
+    });
+});
+
 // Initialize the App
-renderRecipes(recipes);
+updateDisplay();
