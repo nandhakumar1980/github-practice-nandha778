@@ -218,11 +218,15 @@
     // --- State (Private) ---
     let currentFilter = 'all';
     let currentSort = 'name';
+    let searchQuery = '';
+    let favorites = JSON.parse(localStorage.getItem('recipeFavorites')) || [];
 
     // --- DOM Selection ---
     const recipeContainer = document.querySelector('#recipe-container');
     const filterButtons = document.querySelectorAll('.filter-btn');
     const sortButtons = document.querySelectorAll('.sort-btn');
+    const searchInput = document.querySelector('#recipe-search');
+    const recipeCounter = document.querySelector('#recipe-counter');
 
     // --- Helper Functions ---
 
@@ -265,9 +269,22 @@
      * Filter Recipes (Pure Function)
      */
     const filterRecipes = (recipes, filter) => {
-        if (filter === 'all') return [...recipes];
-        if (filter === 'quick') return recipes.filter(r => r.time < 30);
-        return recipes.filter(r => r.difficulty === filter);
+        let result = [...recipes];
+
+        // Apply Search Filter First
+        if (searchQuery) {
+            const query = searchQuery.toLowerCase();
+            result = result.filter(r =>
+                r.title.toLowerCase().includes(query) ||
+                r.ingredients.some(ing => ing.toLowerCase().includes(query))
+            );
+        }
+
+        // Apply Category/Difficulty Filter
+        if (filter === 'all') return result;
+        if (filter === 'quick') return result.filter(r => r.time < 30);
+        if (filter === 'favorites') return result.filter(r => favorites.includes(r.id));
+        return result.filter(r => r.difficulty === filter);
     };
 
     /**
@@ -284,8 +301,12 @@
      * Create Recipe Card HTML
      */
     const createRecipeCard = (recipe) => {
+        const isFavorite = favorites.includes(recipe.id);
         return `
             <div class="recipe-card" data-id="${recipe.id}">
+                <button class="fav-btn ${isFavorite ? 'active' : ''}" data-action="favorite" data-id="${recipe.id}" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
+                    ${isFavorite ? '❤️' : '🤍'}
+                </button>
                 <h3>${recipe.title}</h3>
                 <div class="recipe-meta">
                     <span>⏱️ ${recipe.time} min</span>
@@ -333,32 +354,65 @@
     const updateDisplay = () => {
         const filtered = filterRecipes(recipes, currentFilter);
         const sorted = sortRecipes(filtered, currentSort);
+
+        // Update Counter
+        recipeCounter.textContent = `Showing ${sorted.length} of ${recipes.length} recipes`;
+
         renderRecipes(sorted);
+    };
+
+    /**
+     * Debounce Function
+     */
+    const debounce = (func, wait) => {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
     };
 
     /**
      * Handle Card Actions (Event Delegation)
      */
     const handleCardAction = (event) => {
-        const btn = event.target.closest('.toggle-btn');
+        const btn = event.target.closest('button');
         if (!btn) return;
 
         const action = btn.dataset.action;
-        const id = btn.dataset.id;
-        const targetId = `${action}-${id}`;
-        const targetElement = document.getElementById(targetId);
+        const id = parseInt(btn.dataset.id);
 
-        if (targetElement) {
-            // Toggle visibility
-            targetElement.classList.toggle('hidden');
+        if (action === 'favorite') {
+            const index = favorites.indexOf(id);
+            if (index > -1) {
+                favorites.splice(index, 1);
+                btn.classList.remove('active');
+                btn.innerHTML = '🤍';
+            } else {
+                favorites.push(id);
+                btn.classList.add('active');
+                btn.innerHTML = '❤️';
+            }
+            localStorage.setItem('recipeFavorites', JSON.stringify(favorites));
 
-            // Toggle active state on button
-            btn.classList.toggle('active');
+            // If we are in "favorites" filter, we should refresh the list
+            if (currentFilter === 'favorites') {
+                updateDisplay();
+            }
+            return;
+        }
 
-            // Update button text logic (optional)
-            if (targetElement.classList.contains('hidden')) {
-                // Check if it was "Hide ..." and revert? 
-                // Currently just relying on active class style.
+        if (action === 'ingredients' || action === 'steps') {
+            const targetId = `${action}-${id}`;
+            const targetElement = document.getElementById(targetId);
+
+            if (targetElement) {
+                targetElement.classList.toggle('hidden');
+                btn.classList.toggle('active');
             }
         }
     };
@@ -386,6 +440,14 @@
                 updateDisplay();
             });
         });
+
+        // Search Listener
+        const debouncedSearch = debounce((e) => {
+            searchQuery = e.target.value;
+            updateDisplay();
+        }, 300);
+
+        searchInput.addEventListener('input', debouncedSearch);
 
         // Card Action Delegation
         recipeContainer.addEventListener('click', handleCardAction);

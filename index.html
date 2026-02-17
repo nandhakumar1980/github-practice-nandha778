@@ -4,7 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RecipeJS - Your Functional Cooking Companion</title>
+    <title>RecipeJS | Professional Recipe Management App</title>
+    <meta name="description"
+        content="Discover, filter, and save your favorite recipes with RecipeJS. A functional approach to modern cooking.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -15,6 +22,9 @@
     </header>
     <main>
         <div id="controls">
+            <div class="search-group">
+                <input type="text" id="recipe-search" placeholder="Search title or ingredients...">
+            </div>
             <div class="filter-group">
                 <span>Filter By:</span>
                 <button class="filter-btn active" data-filter="all">All</button>
@@ -22,12 +32,17 @@
                 <button class="filter-btn" data-filter="medium">Medium</button>
                 <button class="filter-btn" data-filter="hard">Hard</button>
                 <button class="filter-btn" data-filter="quick">Quick (< 30 min)</button>
+                        <button class="filter-btn" data-filter="favorites">❤️ Favorites</button>
             </div>
             <div class="sort-group">
                 <span>Sort By:</span>
                 <button class="sort-btn active" data-sort="name">Name (A-Z)</button>
                 <button class="sort-btn" data-sort="time">Time (Fastest)</button>
             </div>
+        </div>
+
+        <div id="results-meta">
+            <span id="recipe-counter">Showing 0 of 0 recipes</span>
         </div>
 
         <div id="recipe-container">
